@@ -1,0 +1,343 @@
+<!-- 2472061 - Jonny Feraldi Silitonga -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Calculator - 2472061</title>
+
+    <!-- jQuery CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <style>
+        *{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body{
+            background-color: #050505;
+            color: white;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container{
+            margin-top: 80px;
+            width: 500px;
+            text-align: center;
+        }
+
+        h1{
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        p{
+            color: gray;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        #searchWrapper{
+            position: relative;
+            width: 100%;
+        }
+
+        .search-box{
+            display: flex;
+        }
+
+        #search-input{
+            width: 100%;
+            padding: 12px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #btnCari{
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            cursor: pointer;
+        }
+
+        #suggestionBox{
+            position: absolute;
+            width: 100%;
+            background-color: white;
+            color: black;
+            text-align: left;
+            display: none;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .item{
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item:hover{
+            background-color: #f0f0f0;
+        }
+
+        .btn-del{
+            color: red;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .movie-card{
+            width: 180px;
+            background-color: #1b1b1b;
+            margin: 30px auto;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .poster{
+            height: 200px;
+            background-color: #333;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 50px;
+        }
+
+        .movie-title{
+            margin-top: 15px;
+            font-size: 18px;
+        }
+
+        .movie-year{
+            color: gray;
+            margin-top: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <h1>MovieSearch</h1>
+        <p>Cari film favorit kamu</p>
+
+        <div id="searchWrapper">
+
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Cari judul film...">
+                <button id="btnCari">Cari</button>
+            </div>
+
+            <div id="suggestionBox"></div>
+
+        </div>
+
+        <div id="hasil"></div>
+
+    </div>
+
+    <script>
+
+        // array suggestion minimal 8
+        var suggestions = [
+            "Barbie",
+            "Frozen",
+            "Avengers",
+            "Batman",
+            "Spiderman",
+            "Joker",
+            "Titanic",
+            "Interstellar",
+            "Harry Potter",
+            "Cars"
+        ];
+
+        // recent search kosong
+        var recentSearch = [];
+
+        // render suggestion
+        function renderSuggestions(query){
+
+            $("#suggestionBox").empty();
+
+            // jika kosong tampil recent search
+            if(query === ""){
+
+                if(recentSearch.length === 0){
+                    $("#suggestionBox").hide();
+                    return;
+                }
+
+                for(var i = 0; i < recentSearch.length; i++){
+
+                    $("#suggestionBox").append(`
+                        <div class="item">
+                            <span>${recentSearch[i]}</span>
+                            <span class="btn-del" data-index="${i}">&times;</span>
+                        </div>
+                    `);
+                }
+
+            }else{
+
+                // filter suggestion
+                var matched = suggestions.filter(function(s){
+                    return s.toLowerCase().indexOf(query.toLowerCase()) !== -1;
+                });
+
+                if(matched.length === 0){
+                    $("#suggestionBox").append(`
+                        <div class="item">Film tidak ditemukan</div>
+                    `);
+                }else{
+
+                    for(var i = 0; i < matched.length; i++){
+
+                        $("#suggestionBox").append(`
+                            <div class="item pilih-item">
+                                ${matched[i]}
+                            </div>
+                        `);
+
+                    }
+
+                }
+
+            }
+
+            $("#suggestionBox").show();
+        }
+
+        // input realtime
+        $("#search-input").on("input", function(){
+
+            var query = $.trim($(this).val());
+
+            renderSuggestions(query);
+
+        });
+
+        // enter
+        $("#search-input").on("keypress", function(e){
+
+            if(e.which == 13){
+
+                var query = $.trim($(this).val());
+
+                if(query !== ""){
+
+                    // tambah ke suggestions jika belum ada
+                    if(suggestions.indexOf(query) === -1){
+                        suggestions.push(query);
+                    }
+
+                    // tambah ke recentSearch jika belum ada
+                    if(recentSearch.indexOf(query) === -1){
+                        recentSearch.unshift(query);
+                    }
+
+                    tampilFilm(query);
+
+                    $("#suggestionBox").hide();
+
+                    $(this).val("");
+                }
+
+            }
+
+        });
+
+        // klik suggestion
+        $("#suggestionBox").on("click", ".pilih-item", function(){
+
+            var text = $(this).text();
+
+            $("#search-input").val(text);
+
+            tampilFilm(text);
+
+            if(recentSearch.indexOf(text) === -1){
+                recentSearch.unshift(text);
+            }
+
+            $("#suggestionBox").hide();
+
+        });
+
+        // klik luar wrapper
+        $(document).on("click", function(event){
+
+            var isInside = $(event.target).closest("#searchWrapper").length > 0;
+
+            if(!isInside){
+                $("#suggestionBox").hide();
+            }
+
+        });
+
+        // hapus recent search
+        $("#suggestionBox").on("click", ".btn-del", function(e){
+
+            e.stopPropagation();
+
+            var index = parseInt($(this).data("index"));
+
+            recentSearch.splice(index, 1);
+
+            renderSuggestions("");
+
+        });
+
+        // tombol cari
+        $("#btnCari").click(function(){
+
+            var query = $.trim($("#search-input").val());
+
+            if(query !== ""){
+
+                tampilFilm(query);
+
+                if(recentSearch.indexOf(query) === -1){
+                    recentSearch.unshift(query);
+                }
+
+                $("#search-input").val("");
+
+                $("#suggestionBox").hide();
+            }
+
+        });
+
+        // function tampil film
+        function tampilFilm(judul){
+
+            $("#hasil").html(`
+                <div class="movie-card">
+                    <div class="poster">🎬</div>
+                    <div class="movie-title">${judul}</div>
+                    <div class="movie-year">2025</div>
+                </div>
+            `);
+
+        }
+
+    </script>
+
+</body>
+</html>
